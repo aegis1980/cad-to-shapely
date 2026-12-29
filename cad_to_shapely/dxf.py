@@ -159,8 +159,8 @@ class DxfImporter(CadImporter):
         curve.degree = spline.dxf.degree
         curve.ctrlpts = spline.control_points
         
-        curve.weights = [1] * spline.control_point_count()#spline.weights
-        #curve.weights = spline.weights + [1] * np.array(spline.control_point_count()- len(spline.weights))
+        if len(spline.weights) > 0:
+            curve.weights = spline.weights
         curve.knotvector = spline.knots
  
         curve.delta = self._spline_delta # TODO sampling - this could get out of hand depending on model dims and scale
