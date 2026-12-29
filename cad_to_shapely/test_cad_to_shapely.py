@@ -1,4 +1,8 @@
+import math
 import os
+
+import ezdxf
+
 import dxf, utils
 
 def area_check(filename,area,tol =0.1):
@@ -20,6 +24,28 @@ def test_complex_holes_section():
     polygon_with_holes = utils.find_holes(my_dxf.polygons)
     polygon_with_holes.interiors
     assert len(polygon_with_holes.interiors) == 2 
+
+
+def test_rational_spline_quarter_circle(tmp_path):
+    """The middle control point's weight makes this quadratic a circular arc."""
+    doc = ezdxf.new()
+    spline = doc.modelspace().add_rational_spline(
+        [(10, 0, 0), (10, 10, 0), (0, 10, 0)],
+        weights=[1, math.sqrt(0.5), 1],
+        degree=2,
+    )
+    spline.dxf.flags |= ezdxf.lldxf.const.PLANAR_SPLINE
+    spline.dxf.extrusion = (0, 0, 1)
+    path = str(tmp_path / "quarter_circle.dxf")
+    doc.saveas(path)
+
+    importer = dxf.DxfImporter(path)
+    importer.process()
+
+    coords = importer.geometry[0].coords
+    assert len(coords) > 2
+    for x, y in coords:
+        assert math.isclose(math.hypot(x, y), 10)
 
 
 def test_simplelines_from_solidworks():
